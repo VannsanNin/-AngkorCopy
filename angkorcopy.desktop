@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=AngkorCopy
+Comment=Clipboard History Manager for Ubuntu
+Exec=python3 -m clipmaster.main
+Icon=edit-paste
+Terminal=false
+Categories=Utility;Accessories;
+StartupNotify=false
+X-GNOME-Autostart-enabled=true
