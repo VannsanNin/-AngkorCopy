@@ -19,10 +19,31 @@ class ClipboardMonitor(QObject):
         self._debounce_timer.timeout.connect(self._on_clipboard_changed)
 
         self._sensitive_patterns = [
-            re.compile(r'^(password|secret|token|api[_-]?key|auth|bearer)', re.IGNORECASE),
-            re.compile(r'.*(password|passwd|pwd)\s*[:=]\s*\S+', re.IGNORECASE),
-            re.compile(r'.*(secret|token|api[_-]?key)\s*[:=]\s*\S+', re.IGNORECASE),
+            # Private key headers
+            re.compile(r'-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----', re.IGNORECASE),
+            re.compile(r'-----BEGIN PGP PRIVATE KEY BLOCK-----', re.IGNORECASE),
+            # Common token formats
+            re.compile(r'gh[pousr]_[A-Za-z0-9]{36,}'),
+            re.compile(r'github_pat_[A-Za-z0-9_]{20,}'),
+            re.compile(r'AKIA[0-9A-Z]{16}'),
+            re.compile(r'ASIA[0-9A-Z]{16}'),
+            re.compile(r'sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}'),
+            re.compile(r'xox[baprs]-[A-Za-z0-9-]{10,}'),
+            re.compile(r'AIza[0-9A-Za-z_-]{35}'),
+            re.compile(r'eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'),
+            # key=value / key: value secrets
+            re.compile(
+                r'\b(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|'
+                r'private[_-]?key|client[_-]?secret|auth(?:[_-]?token)?|bearer)\b'
+                r'\s*[:=]\s*\S+',
+                re.IGNORECASE,
+            ),
         ]
+
+        self._password_hint_formats = {
+            'application/x-kde-passwordManagerHint',
+            'x-kde-passwordManagerHint',
+        }
 
     def start(self):
         clipboard = QGuiApplication.clipboard()
@@ -57,12 +78,35 @@ class ClipboardMonitor(QObject):
             return
 
         if content != self._last_content:
-            if self.settings.exclude_sensitive and self._is_sensitive(content):
+            sensitive = False
+            if self.settings.exclude_sensitive:
+                sensitive = self._clipboard_has_sensitive_hint() or self._is_sensitive(content)
+            if sensitive:
                 logger.debug("Ignored sensitive clipboard content")
                 self._last_content = content
             else:
                 self._last_content = content
                 self.new_clipboard.emit(content)
+
+    def _clipboard_has_sensitive_hint(self):
+        try:
+            clipboard = QGuiApplication.clipboard()
+            mime_data = clipboard.mimeData()
+        except Exception:
+            return False
+        if mime_data is None:
+            return False
+
+        for fmt in self._password_hint_formats:
+            if mime_data.hasFormat(fmt):
+                return True
+
+        for fmt in mime_data.formats():
+            low = fmt.lower()
+            if ('password' in low or 'secret' in low or 'credential' in low) and \
+                    'text/plain' not in low and 'text/html' not in low:
+                return True
+        return False
 
     def _is_sensitive(self, content):
         for pattern in self._sensitive_patterns:
