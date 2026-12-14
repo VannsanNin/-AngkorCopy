@@ -183,10 +183,6 @@ class HistoryWidget(QListWidget):
         pin_action = menu.addAction('📌 Unpin' if is_pinned else '📌 Pin')
         delete_action = menu.addAction('🗑️ Delete')
 
-        menu.addSeparator()
-
-        copy_to_action = menu.addAction('📄 Copy to...')
-
         action = menu.exec(self.mapToGlobal(pos))
 
         if action == copy_action:
@@ -201,8 +197,6 @@ class HistoryWidget(QListWidget):
             )
             if reply == QMessageBox.StandardButton.Yes:
                 self.item_selected.emit(entry_id, 'delete')
-        elif action == copy_to_action:
-            self.item_selected.emit(entry_id, 'copy_full')
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Return or event.key() == Qt.Key.Key_Enter:
