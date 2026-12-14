@@ -13,33 +13,48 @@ echo ""
 echo "Installing system dependencies..."
 if command -v apt &> /dev/null; then
     sudo apt update
-    sudo apt install -y python3-pyqt6 python3-pip wl-clipboard xclip
+    sudo apt install -y python3 python3-venv python3-pyqt6 wl-clipboard xclip
 elif command -v pacman &> /dev/null; then
-    sudo pacman -Sy --noconfirm python-pyqt6 python-pip wl-clipboard xclip
+    sudo pacman -Sy --noconfirm python python-pyqt6 wl-clipboard xclip
 else
     echo "Unsupported package manager. Please install PyQt6 manually."
 fi
 
-# Install Python packages
-echo ""
-echo "Installing Python packages..."
-pip3 install -r requirements.txt
-
 # Install application
 INSTALL_DIR="$HOME/.local/share/angkorcopy"
 mkdir -p "$INSTALL_DIR"
+
+# Remove previous install (keep user data in ~/.angkorcopy)
+rm -rf "$INSTALL_DIR"
+mkdir -p "$INSTALL_DIR"
+
+# Copy project files, excluding git and virtual environments
 cp -r . "$INSTALL_DIR/"
+rm -rf "$INSTALL_DIR/.git" "$INSTALL_DIR/venv" "$INSTALL_DIR/.venv" "$INSTALL_DIR/env"
+find "$INSTALL_DIR" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
+
+# Create virtual environment in install directory
+echo ""
+echo "Creating virtual environment..."
+python3 -m venv "$INSTALL_DIR/venv"
+
+# Install Python packages into the venv
+echo ""
+echo "Installing Python packages..."
+"$INSTALL_DIR/venv/bin/pip" install --upgrade pip
+"$INSTALL_DIR/venv/bin/pip" install -r "$INSTALL_DIR/requirements.txt"
 
 # Create desktop entry
 DESKTOP_FILE="$HOME/.local/share/applications/angkorcopy.desktop"
+mkdir -p "$(dirname "$DESKTOP_FILE")"
 cat > "$DESKTOP_FILE" << EOF
 [Desktop Entry]
 Type=Application
 Name=AngkorCopy
 Comment=Clipboard History Manager
-Exec=python3 -m clipmaster.main
+Exec=$INSTALL_DIR/venv/bin/python -m clipmaster.main
 Path=$INSTALL_DIR
-Icon=$INSTALL_DIR/assets/icon.svg
+Icon=$INSTALL_DIR/clipmaster/assets/icon.svg
 Terminal=false
 Categories=Utility;
 StartupNotify=false
@@ -50,14 +65,14 @@ chmod +x "$DESKTOP_FILE"
 # Create autostart entry
 AUTOSTART_DIR="$HOME/.config/autostart"
 mkdir -p "$AUTOSTART_DIR"
-cp "$DESKTOP_FILE" "$AUTOSTART_DIR/"
+cp "$DESKTOP_FILE" "$AUTOSTART_DIR/angkorcopy.desktop"
 
 # Create launcher script
 LAUNCHER="$HOME/.local/bin/angkorcopy"
 mkdir -p "$HOME/.local/bin"
-cat > "$LAUNCHER" << 'EOF'
+cat > "$LAUNCHER" << EOF
 #!/bin/bash
-cd "$HOME/.local/share/angkorcopy" && python3 -m clipmaster.main "$@"
+cd "$INSTALL_DIR" && "$INSTALL_DIR/venv/bin/python" -m clipmaster.main "\$@"
 EOF
 chmod +x "$LAUNCHER"
 
@@ -68,7 +83,7 @@ echo "To run AngkorCopy:"
 echo "  angkorcopy"
 echo ""
 echo "Or run directly:"
-echo "  python3 -m clipmaster.main"
+echo "  $INSTALL_DIR/venv/bin/python -m clipmaster.main"
 echo ""
 echo "Press Super+V to open clipboard history."
 echo ""
