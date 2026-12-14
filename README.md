@@ -11,7 +11,7 @@ A clipboard history manager for Ubuntu Linux inspired by Windows Clipboard Histo
 - **System Tray** - Runs in the background with system tray icon
 - **Auto-start** - Optionally starts automatically on login
 - **Smart Detection** - Detects URLs, email addresses; highlights pinned items
-- **Security** - Ignores sensitive content (long strings from password managers)
+- **Security** - Ignores sensitive content (private keys, tokens, key=value secrets)
 - **Export** - Export clipboard history to a text file
 
 ## Requirements
@@ -19,8 +19,7 @@ A clipboard history manager for Ubuntu Linux inspired by Windows Clipboard Histo
 - Ubuntu 22.04+ (X11 or Wayland)
 - Python 3.10+
 - PyQt6
-- pyperclip
-- pynput
+- pynput (X11 only)
 
 ## Installation
 
@@ -39,13 +38,14 @@ python3 -m clipmaster.main
 
 ### Global Hotkey Setup
 
-The global hotkey (Super+V) requires `pynput`. On Wayland, global hotkeys have limited support.
-For best results, use X11 (default on Ubuntu 22.04, selectable from login screen).
+The global hotkey (Super+V) requires `pynput` on X11. On GNOME, AngkorCopy configures a GNOME custom shortcut instead, which works on both X11 and Wayland.
+
+On Wayland, `pynput` and the `keyboard` library cannot capture global hotkeys. Use the GNOME shortcut (configured automatically on GNOME) or bind a shortcut manually to `python3 /path/to/main.py --toggle`.
 
 ### Auto-start
 
 Auto-start is enabled by default. A `.desktop` file will be created in `~/.config/autostart/`.
-You can toggle this from the application settings or by removing the file manually:
+You can disable it by removing the file:
 
 ```bash
 rm ~/.config/autostart/angkorcopy.desktop
@@ -79,10 +79,24 @@ All data is stored locally in `~/.angkorcopy/`:
 - `clipboard.db` - SQLite database with clipboard entries
 - `angkorcopy.log` - Application logs
 
+The directory is mode 0700 and the database and log files are mode 0600.
+
+## Security limitations
+
+AngkorCopy filters out content that looks like a secret: private key headers, common token formats (such as `ghp_...`, `AKIA...`, JWTs) and `key=value` secrets.
+
+A random password with no surrounding context cannot be detected reliably. AngkorCopy also honors clipboard hints provided by password managers (for example the KDE password manager hint) and skips that content. If your password manager does not set a hint, copy a labelled value (such as `password: ...`) instead.
+
+## Wayland limitations
+
+- Global hotkeys: `pynput` and `keyboard` do not work on Wayland. On GNOME, AngkorCopy sets up a GNOME custom shortcut for `Super+V`. On other Wayland compositors, bind a shortcut to `angkorcopy --toggle` (or `python3 /path/to/main.py --toggle`) manually.
+- Paste simulation: `wtype` works on wlroots-based compositors. `ydotool` works on most compositors but needs the `ydotoold` daemon running. On GNOME Wayland, automatic paste may not work; the text is copied to the clipboard and you can paste with `Ctrl+V`.
+- Clipboard monitoring uses Qt and works on both X11 and Wayland.
+
 ## Troubleshooting
 
-- **Super+V not working**: Try running with `sudo` for raw key access, or switch to X11
-- **Clipboard not detected**: Ensure `pyperclip` is installed with `wl-clipboard` on Wayland:
+- **Super+V not working**: On X11, install `pynput`. On Wayland, use the GNOME shortcut or bind a manual shortcut (see Wayland limitations).
+- **Clipboard not detected**: Ensure `wl-clipboard` is installed on Wayland:
   ```bash
   sudo apt install wl-clipboard
   ```
