@@ -227,7 +227,7 @@ class ClipboardPopup(QDialog):
     def _try_ydotool_paste():
         try:
             import subprocess
-            subprocess.run(['ydotool', 'key', '29:56'], check=True, capture_output=True, timeout=2)
+            subprocess.run(['ydotool', 'key', '29:1', '47:1', '47:0', '29:0'], check=True, capture_output=True, timeout=2)
             return True
         except Exception:
             return False
