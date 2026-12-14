@@ -307,7 +307,16 @@ X-GNOME-Autostart-enabled=true
 def setup_logging():
     log_dir = os.path.expanduser('~/.angkorcopy')
     os.makedirs(log_dir, exist_ok=True)
+    try:
+        os.chmod(log_dir, 0o700)
+    except OSError:
+        pass
     log_file = os.path.join(log_dir, 'angkorcopy.log')
+    if os.path.exists(log_file):
+        try:
+            os.chmod(log_file, 0o600)
+        except OSError:
+            pass
 
     logging.basicConfig(
         level=logging.INFO,
@@ -317,6 +326,10 @@ def setup_logging():
             logging.StreamHandler(sys.stderr),
         ]
     )
+    try:
+        os.chmod(log_file, 0o600)
+    except OSError:
+        pass
 
 
 def main():

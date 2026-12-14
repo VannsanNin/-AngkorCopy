@@ -14,13 +14,27 @@ class Database:
         if db_path is None:
             db_dir = Path.home() / '.angkorcopy'
             db_dir.mkdir(parents=True, exist_ok=True)
+            try:
+                db_dir.chmod(0o700)
+            except OSError:
+                pass
             db_path = str(db_dir / 'clipboard.db')
         self.db_path = db_path
+
+        db_dir = Path(db_path).parent
+        if db_path not in (':memory:', '') and not db_path.startswith('file:'):
+            try:
+                db_dir.mkdir(parents=True, exist_ok=True)
+                db_dir.chmod(0o700)
+            except OSError:
+                pass
+
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA synchronous=NORMAL")
         self._create_tables()
+        self._secure_permissions()
 
     @classmethod
     def _escape_like(cls, value):
@@ -163,6 +177,17 @@ class Database:
                 f.write(f'[{ts}] {pin_mark}{entry["content"]}\n')
                 f.write('-' * 80 + '\n')
         return len(entries)
+
+    def _secure_permissions(self):
+        if self.db_path in (':memory:', '') or self.db_path.startswith('file:'):
+            return
+        for suffix in ('', '-wal', '-shm', '-journal'):
+            path = Path(self.db_path + suffix)
+            if path.exists():
+                try:
+                    path.chmod(0o600)
+                except OSError:
+                    pass
 
     def close(self):
         if self.conn:
