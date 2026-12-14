@@ -103,12 +103,16 @@ class AngkorCopyApplication:
         self._monitor.new_clipboard.connect(self._on_new_clipboard)
         self._monitor.start()
 
+        gnome_shortcut_configured = self._setup_gnome_shortcut()
+
         self._hotkey_manager = HotkeyManager()
-        self._hotkey_manager.hotkey_triggered.connect(self._on_hotkey)
-        self._hotkey_manager.start()
+        if gnome_shortcut_configured:
+            logger.info("GNOME Super+V shortcut configured; skipping in-process hotkey listener")
+        else:
+            self._hotkey_manager.hotkey_triggered.connect(self._on_hotkey)
+            self._hotkey_manager.start()
 
         self._setup_autostart()
-        self._setup_gnome_shortcut()
 
         if self._initial_command:
             self._handle_local_command(self._initial_command)
@@ -245,9 +249,9 @@ X-GNOME-Autostart-enabled=true
 
     def _setup_gnome_shortcut(self):
         if os.environ.get('XDG_CURRENT_DESKTOP', '').lower().find('gnome') == -1:
-            return
+            return False
         if not shutil.which('gsettings'):
-            return
+            return False
 
         project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         entrypoint = os.path.join(project_dir, 'main.py')
@@ -282,8 +286,10 @@ X-GNOME-Autostart-enabled=true
                 text=True,
             )
             logger.info("Configured GNOME Super+V shortcut for AngkorCopy")
+            return True
         except (OSError, subprocess.CalledProcessError, SyntaxError, ValueError) as e:
             logger.warning("Could not configure GNOME Super+V shortcut: %s", e)
+            return False
 
     def _remove_autostart(self):
         desktop_path = os.path.expanduser('~/.config/autostart/angkorcopy.desktop')
