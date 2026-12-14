@@ -155,6 +155,8 @@ class AngkorCopyApplication:
         """)
 
     def _apply_light_theme(self):
+        from PyQt6.QtWidgets import QApplication
+        self._app.setPalette(QApplication.style().standardPalette())
         self._app.setStyleSheet("")
 
     def _setup_signals(self):
