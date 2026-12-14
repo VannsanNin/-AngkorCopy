@@ -77,13 +77,14 @@ class Database:
         cursor = self.conn.cursor()
 
         cursor.execute(
-            'SELECT id, content FROM clipboard_entries ORDER BY created_at DESC LIMIT 1'
+            'SELECT id, is_pinned FROM clipboard_entries WHERE content = ? LIMIT 1',
+            (content,)
         )
         row = cursor.fetchone()
-        if row and row['content'] == content:
+        if row:
             cursor.execute(
-                'UPDATE clipboard_entries SET updated_at = ? WHERE id = ?',
-                (now, row['id'])
+                'UPDATE clipboard_entries SET created_at = ?, updated_at = ? WHERE id = ?',
+                (now, now, row['id'])
             )
             self.conn.commit()
             return row['id']
