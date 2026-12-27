@@ -32,18 +32,22 @@ class ClipboardMonitor(QObject):
             re.compile(r'AIza[0-9A-Za-z_-]{35}'),
             re.compile(r'eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'),
             # key=value / key: value secrets. The key may be prefixed with
-            # word characters (e.g. DB_PASSWORD=, AWS_SECRET_ACCESS_KEY=) and
-            # may be quoted JSON (e.g. "password": "hunter2").
+            # word characters (e.g. DB_PASSWORD=, AWS_SECRET_ACCESS_KEY=),
+            # suffixed (e.g. SECRET_KEY=, PASSWORD_PROD=), or quoted JSON
+            # (e.g. "password": "hunter2"). A trailing underscore continuation
+            # is allowed so env-var style keys match, while plain English
+            # words like "secretary: Bob" are not.
             re.compile(
                 r'(?<![\w_])["\']?[\w.]*?'
                 r'(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|'
-                r'private[_-]?key|client[_-]?secret|auth(?:[_-]?token)?|bearer)\b'
+                r'private[_-]?key|client[_-]?secret|auth(?:[_-]?token)?|bearer)'
+                r'(?:\b|_\w*)'
                 r'["\']?\s*[:=]\s*["\']?\S+',
                 re.IGNORECASE,
             ),
             # Connection strings with embedded credentials:
-            # scheme://user:password@host
-            re.compile(r'[a-zA-Z][a-zA-Z0-9+.-]*://[^:/\s@]+:[^/\s@]+@', re.IGNORECASE),
+            # scheme://user:password@host (user may be empty: redis://:pw@...)
+            re.compile(r'[a-zA-Z][a-zA-Z0-9+.-]*://[^:/\s@]*:[^/\s@]+@', re.IGNORECASE),
         ]
 
         self._password_hint_formats = {
