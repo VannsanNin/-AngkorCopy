@@ -31,13 +31,19 @@ class ClipboardMonitor(QObject):
             re.compile(r'xox[baprs]-[A-Za-z0-9-]{10,}'),
             re.compile(r'AIza[0-9A-Za-z_-]{35}'),
             re.compile(r'eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'),
-            # key=value / key: value secrets
+            # key=value / key: value secrets. The key may be prefixed with
+            # word characters (e.g. DB_PASSWORD=, AWS_SECRET_ACCESS_KEY=) and
+            # may be quoted JSON (e.g. "password": "hunter2").
             re.compile(
-                r'\b(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|'
+                r'(?<![\w_])["\']?[\w.]*?'
+                r'(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|'
                 r'private[_-]?key|client[_-]?secret|auth(?:[_-]?token)?|bearer)\b'
-                r'\s*[:=]\s*\S+',
+                r'["\']?\s*[:=]\s*["\']?\S+',
                 re.IGNORECASE,
             ),
+            # Connection strings with embedded credentials:
+            # scheme://user:password@host
+            re.compile(r'[a-zA-Z][a-zA-Z0-9+.-]*://[^:/\s@]+:[^/\s@]+@', re.IGNORECASE),
         ]
 
         self._password_hint_formats = {

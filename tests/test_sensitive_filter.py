@@ -20,6 +20,10 @@ def test_blocks_secrets():
         "secret: topsecret",
         "api_key = abc123",
         "token: abcdef",
+        "DB_PASSWORD=abc123",
+        "AWS_SECRET_ACCESS_KEY=abcd",
+        '"password": "hunter2"',
+        "postgres://u:pw@host/db",
     ]
     for case in cases:
         assert cm._is_sensitive(case), case
@@ -29,7 +33,9 @@ def test_allows_normal_text():
     cm = make_monitor()
     cases = [
         "author: VannSan",
+        "secretary: Bob",
         "Token ring is a LAN topology",
+        "https://example.com/path",
         "Authentication lab, step 1",
         "hello world",
     ]
