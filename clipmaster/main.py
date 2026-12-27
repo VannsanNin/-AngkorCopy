@@ -169,6 +169,7 @@ class AngkorCopyApplication:
         self._tray_icon.clear_history_requested.connect(self._clear_history)
         self._tray_icon.export_history_requested.connect(self._export_history)
         self._tray_icon.toggle_dark_mode_requested.connect(self._on_toggle_dark_mode)
+        self._tray_icon.start_on_login_changed.connect(self._on_start_on_login_changed)
 
     def _on_new_clipboard(self, content):
         self._popup.add_new_entry(content)
@@ -212,6 +213,11 @@ class AngkorCopyApplication:
     def _on_toggle_dark_mode(self, enabled):
         self._apply_theme()
         self._popup.close()
+
+    def _on_start_on_login_changed(self, enabled):
+        # Apply immediately: install or remove the autostart .desktop file.
+        self._settings.start_on_login = enabled
+        self._setup_autostart()
 
     def _setup_autostart(self):
         if not self._settings.start_on_login:

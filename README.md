@@ -44,8 +44,12 @@ On Wayland, `pynput` and the `keyboard` library cannot capture global hotkeys. U
 
 ### Auto-start
 
-Auto-start is enabled by default. A `.desktop` file will be created in `~/.config/autostart/`.
-You can disable it by removing the file:
+Auto-start is enabled by default. A `.desktop` file is created in
+`~/.config/autostart/` so AngkorCopy launches when you log in.
+
+Toggle it at any time from the system tray menu ("Start on login"); the
+change is applied immediately by creating or removing
+`~/.config/autostart/angkorcopy.desktop`. You can also disable it manually:
 
 ```bash
 rm ~/.config/autostart/angkorcopy.desktop

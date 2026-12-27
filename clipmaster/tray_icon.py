@@ -29,6 +29,7 @@ class TrayIcon(QSystemTrayIcon):
     clear_history_requested = pyqtSignal()
     export_history_requested = pyqtSignal()
     toggle_dark_mode_requested = pyqtSignal(bool)
+    start_on_login_changed = pyqtSignal(bool)
 
     def __init__(self, settings, parent=None):
         super().__init__(parent)
@@ -67,6 +68,12 @@ class TrayIcon(QSystemTrayIcon):
         self._dark_mode_action.triggered.connect(self._on_dark_mode_toggle)
         menu.addAction(self._dark_mode_action)
 
+        self._start_on_login_action = QAction('Start on login', self)
+        self._start_on_login_action.setCheckable(True)
+        self._start_on_login_action.setChecked(self._settings.start_on_login)
+        self._start_on_login_action.triggered.connect(self._on_start_on_login_toggle)
+        menu.addAction(self._start_on_login_action)
+
         menu.addSeparator()
 
         quit_action = QAction('Quit', self)
@@ -92,3 +99,7 @@ class TrayIcon(QSystemTrayIcon):
     def _on_dark_mode_toggle(self, checked):
         self._settings.dark_mode = checked
         self.toggle_dark_mode_requested.emit(checked)
+
+    def _on_start_on_login_toggle(self, checked):
+        self._settings.start_on_login = checked
+        self.start_on_login_changed.emit(checked)
