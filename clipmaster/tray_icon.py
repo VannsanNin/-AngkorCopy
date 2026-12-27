@@ -90,7 +90,7 @@ class TrayIcon(QSystemTrayIcon):
     def _confirm_clear(self):
         reply = QMessageBox.question(
             None, 'Clear History',
-            'Delete all clipboard history?',
+            'Delete all clipboard history? (Pinned items will be kept)',
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
         if reply == QMessageBox.StandardButton.Yes:

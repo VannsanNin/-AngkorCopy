@@ -1,3 +1,4 @@
+import os
 import sqlite3
 import time
 import logging
@@ -33,6 +34,7 @@ class Database:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA synchronous=NORMAL")
+        self.conn.execute("PRAGMA secure_delete=ON")
         self._create_tables()
         self._secure_permissions()
 
@@ -170,7 +172,6 @@ class Database:
         def opener(path, flags):
             return os.open(path, flags, 0o600)
 
-        import os
         with open(filepath, 'w', encoding='utf-8', opener=opener) as f:
             for entry in entries:
                 ts = datetime.fromtimestamp(entry['created_at']).strftime('%Y-%m-%d %H:%M:%S')

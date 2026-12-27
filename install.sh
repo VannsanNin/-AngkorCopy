@@ -20,8 +20,18 @@ else
     echo "Unsupported package manager. Please install PyQt6 manually."
 fi
 
+# Always operate from the script's own directory so relative paths work
+# no matter where the installer is launched from.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
 # Install application
 INSTALL_DIR="$HOME/.local/share/angkorcopy"
+if [ "$SCRIPT_DIR" = "$INSTALL_DIR" ]; then
+    echo "Error: script directory ($SCRIPT_DIR) is the install directory ($INSTALL_DIR)." >&2
+    echo "Refusing to copy the project into its own install directory." >&2
+    exit 1
+fi
 mkdir -p "$INSTALL_DIR"
 
 # Remove previous install (keep user data in ~/.angkorcopy)
