@@ -1,6 +1,6 @@
 import logging
 
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QCursor, QGuiApplication, QPainter, QPen, QPalette
 from PyQt6.QtWidgets import (
     QDialog,
@@ -45,6 +45,8 @@ class DragHandle(QWidget):
 
 
 class ClipboardPopup(QDialog):
+    entries_removed = pyqtSignal()
+
     def __init__(self, database, settings, parent=None):
         super().__init__(parent)
         self._db = database
@@ -184,6 +186,7 @@ class ClipboardPopup(QDialog):
         if action == 'delete':
             self._db.delete_entry(entry_id)
             self._load_history()
+            self.entries_removed.emit()
         elif action == 'pin':
             entry = next((e for e in self._current_items if e['id'] == entry_id), None)
             if entry:
@@ -244,6 +247,7 @@ class ClipboardPopup(QDialog):
         if reply == QMessageBox.StandardButton.Yes:
             self._db.clear_all()
             self._load_history()
+            self.entries_removed.emit()
 
     def _export_history(self):
         from PyQt6.QtWidgets import QFileDialog

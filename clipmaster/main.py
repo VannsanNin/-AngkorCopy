@@ -102,6 +102,10 @@ class AngkorCopyApplication:
         self._monitor = ClipboardMonitor(self._settings)
         self._monitor.new_clipboard.connect(self._on_new_clipboard)
         self._monitor.start()
+        # The popup (UI) knows nothing about the monitor; it only emits a
+        # signal when entries are removed, and the application resets the
+        # monitor's last content so deleted text can be copied again.
+        self._popup.entries_removed.connect(self._monitor.reset_last_content)
 
         gnome_shortcut_configured = self._setup_gnome_shortcut()
 
@@ -196,6 +200,7 @@ class AngkorCopyApplication:
 
     def _clear_history(self):
         self._db.clear_all()
+        self._monitor.reset_last_content()
 
     def _export_history(self):
         from PyQt6.QtWidgets import QFileDialog

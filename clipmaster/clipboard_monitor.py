@@ -119,3 +119,12 @@ class ClipboardMonitor(QObject):
             if pattern.search(content):
                 return True
         return False
+
+    def reset_last_content(self):
+        """Forget the last clipboard content so the same text can be copied again.
+
+        Called after an entry is deleted or the history is cleared, so that
+        re-copying that text creates a new history entry instead of being
+        ignored as a duplicate.
+        """
+        self._last_content = ''
