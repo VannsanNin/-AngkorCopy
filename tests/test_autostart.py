@@ -1,3 +1,5 @@
+import sys
+
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QApplication
 
@@ -64,7 +66,7 @@ def test_start_on_login_autostart_desktop(tmp_path, monkeypatch):
     angkor._setup_autostart()
     assert autostart.exists()
     content = autostart.read_text()
-    assert "Exec=python3 -m clipmaster.main" in content
+    assert f'Exec="{sys.executable}" -m clipmaster.main' in content
     assert "X-GNOME-Autostart-enabled=true" in content
 
     angkor._settings.start_on_login = False

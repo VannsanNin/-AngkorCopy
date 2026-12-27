@@ -237,7 +237,7 @@ class AngkorCopyApplication:
 
         if not os.path.exists(desktop_path):
             module_path = os.path.abspath(__file__)
-            executable = f'python3 -m clipmaster.main'
+            executable = f'"{sys.executable}" -m clipmaster.main'
             workdir = os.path.dirname(os.path.dirname(module_path))
 
             content = f'''[Desktop Entry]
