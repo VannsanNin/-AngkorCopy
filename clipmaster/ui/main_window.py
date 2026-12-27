@@ -1,6 +1,6 @@
 import logging
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QCursor, QGuiApplication, QPainter, QPen, QPalette
 from PyQt6.QtWidgets import (
     QDialog,
@@ -192,7 +192,9 @@ class ClipboardPopup(QDialog):
 
     def _on_paste_requested(self, content):
         self.close()
-        self._simulate_paste()
+        # Give the popup time to close before simulating the paste, so the
+        # target window receives the Ctrl+V (or wtype/ydotool keys).
+        QTimer.singleShot(150, self._simulate_paste)
 
     def _simulate_paste(self):
         if self._try_wtype_paste():
